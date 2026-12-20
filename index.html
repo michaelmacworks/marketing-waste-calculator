@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marketing Waste Calculator · Michael McAteer</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f6ef;color:#153732;margin:0;font:16px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:30px 5%}header,footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center;padding:16px 0;border-block:1px solid #a9bdb6;font:600 12px/1.5 monospace;text-transform:uppercase;letter-spacing:.08em}a{color:inherit}header a{text-decoration:none}header b{display:inline-block;padding:5px 8px;background:#163e34;color:#dcfa91;margin-right:10px}h1{font:normal clamp(42px,6vw,76px)/1.05 Georgia;letter-spacing:-.05em;margin:38px 0 12px}p{max-width:68ch;margin:6px 0 24px}section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4%;margin:28px 0 38px}h2{font-size:20px;margin:0;letter-spacing:-.025em}label{display:block;font-weight:650;margin:20px 0 6px}small{display:block;font-size:14px;font-weight:400;color:#47635c;margin:3px 0 8px}input,select,textarea{font:inherit;color:inherit;padding:12px;width:100%;background:#fff;border:1px solid #a6b9b2;border-radius:7px}textarea{resize:vertical;min-height:86px}button{cursor:pointer;font:600 14px system-ui;padding:11px 16px;background:none;color:inherit;border:1px solid #9db7ac;border-radius:30px}button:hover{background:#dfefcd;color:#163e34}button:disabled{opacity:.45;cursor:default}.bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between}aside{background:#113e36;color:#f8fff4;align-self:start;padding:24px;border-radius:16px;position:sticky;top:16px}aside button{background:#ddf798;color:#123831;border:none}aside small{color:#d1e4db}pre{font:15px/1.6 system-ui;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:53vh;border-block:1px solid #528277;padding:18px 0}#hint{color:#def991;font:13px monospace;margin:15px 0 0}details{margin:22px 0}summary{cursor:pointer;font-weight:650}details p{margin-top:10px}#mobile{display:none}:focus-visible{outline:3px solid #cd711d;outline-offset:3px}@media(max-width:780px){section{display:block}aside{position:static;margin-top:28px;padding:18px}pre{max-height:none}main{padding-top:12px}#mobile{display:block}footer,header{font-size:11px}}@media print{form,button,footer,details,#mobile{display:none}section{display:block}aside{background:white;color:black;position:static}pre{max-height:none;overflow:visible}}
+</style></head>
+<body><main><header><a href="https://github.com/michaelmacworks"><b>MM</b>Michael McAteer</a><span>Marketing tools / 03</span></header>
+<h1>Marketing Waste Calculator</h1><p>Estimate how much cash and staff time one low-value activity ties up each month.</p>
+<section><form autocomplete="off"><div class="bar"><h2>Your inputs</h2><button id="example" type="button">Try an example</button></div>
+<div id="fields"></div><small>Everything stays in this tab. Save your work before closing. Leave out personal or confidential information.</small>
+<div class="bar"><button type="reset">Clear inputs</button><a id="mobile" href="#result">See results ↓</a></div></form>
+<aside id="result"><div class="bar"><h2>Recovery estimate</h2><button id="save" disabled>Save Markdown ↓</button></div>
+<div role="status" id="hint"></div><pre tabindex="0" id="out"></pre><small>Staff capacity is separate from cash savings. Assumes steady monthly activity and an achievable reduction.</small></aside></section>
+<details><summary>How to use this result</summary><p>Check invoices for cancellable costs. Test a smaller reduction for one month and monitor qualified leads alongside saved hours. Use only avoidable costs here and exclude payroll from direct spend.</p></details>
+<footer><a href="https://michaeljmcateer.com">Michael McAteer</a><a href="https://github.com/michaelmacworks/marketing-waste-calculator">Source &amp; instructions ↗</a></footer></main>
+<script>
+"use strict";
+const fields=[["Monthly direct spend ($)", "Vendors, materials or ads. Exclude staff costs.", "number"], ["Staff hours per month", "Total across everyone involved.", "number"], ["Hourly cost ($)", "Loaded cost per hour.", "number"], ["Proposed reduction (%)", "A scenario from 0 to 100.", "number"], ["One-time transition cost ($)", "Enter 0 if there is none.", "number"]],example=["900", "20", "50", "25", "300"];
+
+function check(condition,message){if(!condition)throw Error(message)}
+const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+const lines=s=>s.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
+const pairs=(titles,values)=>titles.map((t,i)=>'## '+t+'\n'+values[i]).join('\n\n');
+
+function run(v){const [cost,hours,rate,pct,setup]=v.map(Number);check(pct<=100,'Reduction cannot exceed 100%.');
+ const cash=cost*pct/100,time=hours*pct/100,net=cash*12-setup;
+ return '# Recovery scenario · '+pct+'% reduction\n\n'+pairs(['Monthly cash avoided','Staff capacity returned','First-year net cash','Cash payback','Decision'],[money(cash),time.toFixed(2)+' hours/month, valued at '+money(rate*time)+' per month.',money(net)+' after '+money(setup)+' in transition costs.',!setup?'No setup cost.':cash?(setup/cash).toFixed(1)+' months':'No cash payback at this rate.',net>0?'Pilot the cut and compare lead quality before expanding.':'Check whether the time recovered justifies the cash cost.'])}
+
+const $=id=>document.getElementById(id);
+const inputs=fields.map(([name,help,type],i)=>{
+ const label=document.createElement('label'),hint=document.createElement('small');
+ label.textContent=name;hint.textContent=help;label.append(hint);
+ const input=document.createElement(Array.isArray(type)?'select':type==='number'||type==='line'?'input':'textarea');
+ if(Array.isArray(type))for(const option of ['',...type])input.add(new Option(option||'Choose…',option));
+ if(type==='number'){input.type='number';input.min=0;input.step='any'}
+ if(type==='lines')input.rows=7;
+ label.htmlFor=input.id='f'+i;$('fields').append(label,input);return input;
+});
+function update(){
+ const values=inputs.map(i=>i.value.trim());
+ let report='',status='';
+ try{
+  if(inputs.some(i=>!i.validity.valid))throw Error('Use nonnegative numbers.');
+  if(values.every(v=>!v))throw Error('Fill in the fields or try the fictional example.');
+  if(values.some(v=>!v))throw Error(values.filter(Boolean).length+' of '+values.length+' fields complete. Enter all fields to finish.');
+  report=run(values);status='Ready to save';
+ }catch(e){status=e.message}
+ $('out').textContent=report||'Your result will appear here.';$('hint').textContent=status;$('save').disabled=!report;
+}
+$('example').onclick=()=>{if(inputs.some(i=>i.value)&&!confirm('Replace your inputs with the example?'))return;inputs.forEach((i,n)=>i.value=example[n]);update()};
+const form=document.querySelector('form');form.oninput=update;form.onsubmit=e=>e.preventDefault();form.onreset=()=>setTimeout(update,0);
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('out').textContent+'\n'],{type:'text/markdown;charset=utf-8'}));a.download='marketing-waste-calculator.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+update();
+</script></body></html>
